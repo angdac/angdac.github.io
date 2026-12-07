@@ -1,310 +1,138 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="tet">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Online Quis</title>
-
-<style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 15px;
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-}
-
-/* Header */
-.header {
-    text-align: center;
-    padding: 15px;
-    background: white;
-    max-width: 1100px;
-    margin: auto;
-    border-radius: 10px;
-}
-
-/* Clock */
-#clock {
-    font-size: 38px;
-    font-weight: bold;
-    color: #2563eb;
-}
-
-#date {
-    color: #555;
-    margin: 8px;
-}
-
-/* Countdown */
-#timer {
-    font-size: 25px;
-    font-weight: bold;
-    color: #dc2626;
-    margin: 12px;
-}
-
-/* Buttons */
-button {
-    padding: 12px 20px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    color: white;
-    background: #2563eb;
-    margin: 5px;
-    font-size: 15px;
-}
-
-button:hover {
-    opacity: 0.85;
-}
-
-#startBtn {
-    background: #16a34a;
-}
-
-/* Warning */
-#warning {
-    display: none;
-    background: #fee2e2;
-    color: #991b1b;
-    padding: 12px;
-    margin: 12px auto;
-    max-width: 1100px;
-    text-align: center;
-    border-radius: 6px;
-    font-weight: bold;
-}
-
-/* Form */
-.form-container {
-    max-width: 1100px;
-    height: 750px;
-    margin: 15px auto;
-    background: white;
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-}
-
-@media(max-width: 768px) {
-    #clock {
-        font-size: 30px;
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c35">
+  <title>Sistema Jestaun Dadus Estudante | Enjenaria Informatika</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+  <style>
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
     }
-
-    .form-container {
-        height: 700px;
+    .page-size-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
     }
-}
-</style>
+    .page-size-options {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .page-size-btn,
+    .page-nav-btn {
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #101c35;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .page-size-btn.active {
+      background: #101c35;
+      color: #ffffff;
+      border-color: #101c35;
+      font-weight: 600;
+    }
+    .page-nav-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pagination-bar.hidden {
+      display: none;
+    }
+    .pagination-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-info {
+      font-size: 0.875rem;
+      color: #475569;
+    }
+  </style>
 </head>
-
 <body>
-
-<div class="header">
-
-    <h2>ONLINE QUIS</h2>
-
-    <!-- Live Clock -->
-    <div id="clock">00:00:00</div>
-    <div id="date"></div>
-
-    <!-- Countdown -->
-    <div>REMAINING TIME</div>
-    <div id="timer">90:00</div>
-
-    <button id="startBtn" onclick="startExam()">
-        Start Quis
-    </button>
-
-
-    <button onclick="enterFullscreen()">
-        Full Screen
-    </button>
-
-    <button onclick="exitFullscreen()">
-        Exit Full Screen
-    </button>
-
-</div>
-
-<!-- Warning -->
-<div id="warning">
-    WARNING! You have exited Full Screen mode.
-    Please return to Full Screen.
-</div>
-
-<!-- Google Form -->
-<div class="form-container">
-
-    <iframe
-        src="https://forms.gle/W4XwBPRQNxeyjzDZA"
-        loading="lazy">
-    </iframe>
-
-</div>
-
-<script>
-
-// ==========================
-// LIVE CLOCK
-// ==========================
-
-function updateClock() {
-
-    const now = new Date();
-
-    document.getElementById("clock").textContent =
-        now.toLocaleTimeString("en-GB", {
-            timeZone: "Asia/Dili",
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit"
-        });
-
-    document.getElementById("date").textContent =
-        now.toLocaleDateString("en-GB", {
-            timeZone: "Asia/Dili",
-            weekday: "long",
-            day: "2-digit",
-            month: "long",
-            year: "numeric"
-        });
-}
-
-updateClock();
-setInterval(updateClock, 1000);
-
-
-// ==========================
-// COUNTDOWN TIMER
-// ==========================
-
-let duration = 90 * 60;
-let remaining = duration;
-let countdown = null;
-let examStarted = false;
-
-function showTimer() {
-
-    let minutes = Math.floor(remaining / 60);
-    let seconds = remaining % 60;
-
-    document.getElementById("timer").textContent =
-        String(minutes).padStart(2, "0") + ":" +
-        String(seconds).padStart(2, "0");
-}
-
-function startCountdown() {
-
-    if (countdown !== null) return;
-
-    countdown = setInterval(function() {
-
-        if (remaining > 0) {
-
-            remaining--;
-            showTimer();
-
-        } else {
-
-            clearInterval(countdown);
-            countdown = null;
-
-            document.getElementById("timer").textContent =
-                "TIME IS UP!";
-
-            alert("Your examination time has finished!");
-
-        }
-
-    }, 1000);
-}
-
-
-// ==========================
-// START EXAM
-// ==========================
-
-async function startExam() {
-
-    if (examStarted) return;
-
-    examStarted = true;
-
-    document.getElementById("startBtn").disabled = true;
-
-    startCountdown();
-
-    try {
-        await document.documentElement.requestFullscreen();
-    } catch (error) {
-        alert("Full Screen unavailable. Please use the Full Screen button.");
-    }
-}
-
-
-// ==========================
-// FULL SCREEN
-// ==========================
-
-async function enterFullscreen() {
-
-    if (!document.fullscreenElement) {
-
-        try {
-            await document.documentElement.requestFullscreen();
-        } catch (error) {
-            alert("Unable to enter Full Screen.");
-        }
-
-    }
-}
-
-function exitFullscreen() {
-
-    if (document.fullscreenElement) {
-        document.exitFullscreen();
-    }
-
-}
-
-
-// ==========================
-// WARNING WHEN EXIT FULLSCREEN
-// ==========================
-
-document.addEventListener("fullscreenchange", function() {
-
-    const warning = document.getElementById("warning");
-
-    if (examStarted && !document.fullscreenElement) {
-
-        warning.style.display = "block";
-
-    } else {
-
-        warning.style.display = "none";
-
-    }
-
-});
-
-
-// Initial timer
-showTimer();
-
-</script>
-
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">EI</span><span><b>Sistema Jestaun Dadus</b><small>Departamentu Enjenaria Informatika</small></span></a>
+    <nav><button class="nav-link active" id="publicNav">Dashboard Públiku</button><button class="nav-link" id="adminNav">Administradór</button></nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div><p class="eyebrow">DEPARTAMENTU ENJENARIA INFORMATIKA</p><h1>Dadus Estudante</h1><p class="hero-copy">Plataforma sentral ba jestaun no monitorizasaun dadus estudante.</p></div>
+      <div class="hero-chip"><span class="pulse"></span> Sistema online</div>
+    </section>
+
+    <section id="dashboardView">
+      <div class="section-heading"><div><h2>Dashboard</h2><p>Rezumu dadus estudante iha departamentu.</p></div><button class="button secondary" id="refreshBtn">↻ Atualiza dadus</button></div>
+      <div class="stats-grid">
+        <article class="stat-card"><span class="stat-icon">▦</span><span class="stat-label">Total Estudante</span><strong id="totalCount">—</strong><small>Dadus hotu-hotu</small></article>
+        <article class="stat-card"><span class="stat-icon">♂</span><span class="stat-label">Mane</span><strong id="maleCount">—</strong><small>Estudante mane</small></article>
+        <article class="stat-card"><span class="stat-icon">♀</span><span class="stat-label">Feto</span><strong id="femaleCount">—</strong><small>Estudante feto</small></article>
+        <article class="stat-card"><span class="stat-icon">✓</span><span class="stat-label">Ativu</span><strong id="activeCount">—</strong><small>Estudante ativu</small></article>
+      </div>
+      <div class="content-grid">
+        <section class="panel chart-panel"><div class="panel-heading"><div><h3>Distribuisaun tuir sexu</h3><p>Komparasaun estudante mane no feto.</p></div></div><div id="genderChart" class="chart-placeholder">Karrega gráfiku...</div></section>
+        <section class="panel info-panel"><div class="panel-heading"><div><h3>Informasaun</h3><p>Estatístika dadus atual.</p></div></div><div class="info-row"><span>Estudante ativu</span><b id="activePercent">—</b></div><div class="progress"><span id="activeProgress"></span></div><div class="info-row"><span>Pendente</span><b id="pendingCount">—</b></div><div class="info-row"><span>Inativu</span><b id="inactiveCount">—</b></div></section>
+      </div>
+      <section class="panel table-panel">
+        <div class="panel-heading table-toolbar">
+          <div><h3>Lista Estudante</h3><p>Lista públiku ho informasaun bázika.</p></div>
+          <input id="searchInput" class="search" placeholder="Buka NRE ka naran..." aria-label="Buka estudante">
+        </div>
+        <div class="table-controls" aria-label="Pengaturan jumlah data per halaman">
+          <div class="page-size-bar">
+            <span>Tampilkan:</span>
+            <div class="page-size-options" role="group" aria-label="Pilih jumlah baris">
+              <button type="button" class="page-size-btn active" data-limit="25">25</button>
+              <button type="button" class="page-size-btn" data-limit="50">50</button>
+              <button type="button" class="page-size-btn" data-limit="100">100</button>
+              <button type="button" class="page-size-btn" data-limit="all">Semua</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Nu</th><th>NRE</th><th>Naran</th><th>Sexu</th><th>Observasaun</th></tr></thead><tbody id="studentRows"><tr><td colspan="5" class="empty">Karrega dadus...</td></tr></tbody></table></div>
+        <div class="pagination-bar hidden" id="paginationBar" aria-label="Navigasi halaman tabel">
+          <span id="pageInfo" class="page-info">Halaman 1 dari 1</span>
+          <div class="pagination-actions">
+            <button type="button" class="page-nav-btn" id="prevPageBtn">Sebelumnya</button>
+            <button type="button" class="page-nav-btn" id="nextPageBtn">Berikutnya</button>
+          </div>
+        </div>
+        <div class="table-footer"><span id="resultCount">—</span><span>Dadus amostra bele troka iha Google Sheets.</span></div>
+      </section>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <div class="section-heading"><div><h2>Área Administradór</h2><p>Jere dadus estudante ho asesu autorizadu.</p></div><span class="secure-label">🔒 Área restrita</span></div>
+      <section id="loginPanel" class="panel login-panel"><div class="login-icon">🔐</div><h3>Login Administradór</h3><p>Hatama password administradór atu asesu jestaun dadus.</p><form id="loginForm"><label>Password administradór<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Hatama password"></label><button class="button primary full" type="submit">Tama ba sistema</button><p id="loginMessage" class="form-message"></p></form></section>
+      <section id="managerPanel" class="hidden">
+        <div class="manager-head"><div><h3>Jestaun Estudante</h3><p>Aumenta, edita ka hamoos dadus estudante.</p></div><button id="logoutBtn" class="button secondary">Sai (Logout)</button></div>
+        <section class="panel form-panel"><h3 id="formTitle">Aumenta estudante foun</h3><form id="studentForm" class="student-form"><input type="hidden" id="editOriginalNre"><label>NRE<input id="nreInput" required placeholder="Ez. NRE011"></label><label>Naran kompletu<input id="nameInput" required placeholder="Naran estudante"></label><label>Sexu<select id="sexInput"><option value="Mane">Mane</option><option value="Feto">Feto</option></select></label><label>Observasaun<select id="statusInput"><option value="Ativu">Ativu</option><option value="Pendente">Pendente</option><option value="Inativu">Inativu</option></select></label><div class="form-actions"><button class="button primary" type="submit">Rai dadus</button><button class="button secondary" type="button" id="cancelEditBtn">Kansela</button></div><p id="formMessage" class="form-message"></p></form></section>
+        <section class="panel table-panel"><div class="panel-heading"><div><h3>Dadus kompletu</h3><p>Kontrolu no edita rejistu.</p></div></div><div class="table-wrap"><table><thead><tr><th>Nu</th><th>NRE</th><th>Naran</th><th>Sexu</th><th>Observasaun</th><th>Aksaun</th></tr></thead><tbody id="adminRows"></tbody></table></div></section>
+      </section>
+    </section>
+    <footer><span>© <span id="year"></span> Departamentu Enjenaria Informatika</span><span>Sistema Jestaun Dadus Estudante</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="script.js"></script>
 </body>
 </html>
