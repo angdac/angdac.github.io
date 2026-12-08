@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="tet">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema Avaliasaun ESS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body {
+      background-color: #f0f4f8;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .header-banner {
+      background: linear-gradient(135deg, #0d47a1, #1976d2);
+      color: white;
+      padding: 1.8rem 1.5rem;
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .card-custom {
+      border: none;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+      margin-bottom: 1.5rem;
+    }
+    .section-title {
+      background-color: #e3f2fd;
+      color: #0d47a1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin-top: 1rem;
+      margin-bottom: 1rem;
+    }
+    .hidden-section {
+      display: none !important;
+    }
+    .badge-posizaun {
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+    .edit-mode-card {
+      border: 2px solid #ffc107 !important;
+      background-color: #fffdf5;
+    }
+    .nav-pills .nav-link.active {
+      background-color: #0d47a1;
+      font-weight: 600;
+    }
+    .stat-card {
+      border-radius: 14px;
+      border: none;
+      transition: transform 0.15s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+    }
+    .preview-box {
+      background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+      border: 1px solid #a5d6a7;
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .accordion-button:not(.collapsed) {
+      background-color: #e3f2fd;
+      color: #0d47a1;
+      font-weight: 600;
+    }
+    #loadingOverlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.85);
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    fieldset:disabled {
+      opacity: 0.6;
+    }
+
+    /* Konfigurasaun Print / Save PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        font-size: 11px;
+      }
+      .no-print, .header-banner, #panelAdmin > .d-flex, #adminTabs, #tabOrientador, #tabEstudante, #cardLogin, #barSesi, #cardFormulario, #cardAvaliados {
+        display: none !important;
+      }
+      #panelAdmin {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #tabRekap {
+        display: block !important;
+        opacity: 1 !important;
+      }
+      .print-header {
+        display: block !important;
+        text-align: center;
+        margin-bottom: 16px;
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        border: 1px solid #333 !important;
+        padding: 4px 6px !important;
+      }
+    }
+    body {
+      background-color: #f0f4f8;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .footer-ess {
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.03);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Loading Spinner -->
+  <div id="loadingOverlay">
+    <div class="text-center">
+      <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+      <p class="mt-2 fw-semibold text-primary">Karrega dadus...</p>
+    </div>
+  </div>
+
+  <!-- Modal PIN Admin -->
+  <div class="modal fade" id="modalPinAdmin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h6 class="modal-title fw-bold"><i class="bi bi-shield-lock-fill me-2"></i>Asesu Admin</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="verifikaPinAdmin(event)">
+          <div class="modal-body">
+            <label class="form-label small fw-semibold">Hatama PIN Koordenadór</label>
+            <input type="password" id="pinAdminInput" class="form-control text-center fw-bold" placeholder="****" required>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Tama Painél Admin</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Troka PIN Orientador -->
+  <div class="modal fade" id="modalTrokaPin" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-2"></i>Troka PIN Login</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form onsubmit="submeteTrokaPin(event)">
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">PIN Tuan</label>
+              <input type="password" id="inpPinTuan" class="form-control form-control-sm" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">PIN Foun (Mín. 4 karakter)</label>
+              <input type="password" id="inpPinFoun" class="form-control form-control-sm" minlength="4" required>
+            </div>
+            <div>
+              <label class="form-label small fw-semibold">Konfirma PIN Foun</label>
+              <input type="password" id="inpPinKonfirma" class="form-control form-control-sm" minlength="4" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Rai PIN Foun</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header-banner mb-4 no-print">
+    <div class="container" style="max-width: 1120px;">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <h2 class="fw-bold mb-1"><i class="bi bi-clipboard-check me-2"></i>Formuláriu Avaliasaun ESS</h2>
+          <p class="mb-0 opacity-75">Estajiu Servisu Sosiál - Sistema Rejistu Valor Estudante</p>
+        </div>
+        <button id="btnToggleAdmin" type="button" class="btn btn-light btn-sm fw-bold text-primary shadow-sm" onclick="lokeModalAdmin()">
+          <i class="bi bi-shield-lock-fill me-1"></i>Painél Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container" style="max-width: 1120px;">
+
+    <!-- PANEL ADMIN (TABS) -->
+    <div id="panelAdmin" class="card card-custom p-4 border-top border-4 border-dark hidden-section">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-gear-fill me-2"></i>Painél Jestaun Koordenadór (Admin)</h5>
+        <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="takaPanelAdmin()">
+          <i class="bi bi-arrow-left me-1"></i>Fila ba Login Avaliasaun
+        </button>
+      </div>
+
+      <ul class="nav nav-pills mb-4 border-bottom pb-3 no-print" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tab-ori-btn" data-bs-toggle="pill" data-bs-target="#tabOrientador" type="button" role="tab">
+            <i class="bi bi-person-badge me-1"></i>Jere Orientador
+          </button>
+        </li>
+        <li class="nav-item ms-2" role="presentation">
+          <button class="nav-link" id="tab-est-btn" data-bs-toggle="pill" data-bs-target="#tabEstudante" type="button" role="tab">
+            <i class="bi bi-mortarboard-fill me-1"></i>Jere Estudante & Orientasaun
+          </button>
+        </li>
+        <li class="nav-item ms-2" role="presentation">
+          <button class="nav-link" id="tab-rekap-btn" data-bs-toggle="pill" data-bs-target="#tabRekap" type="button" role="tab">
+            <i class="bi bi-file-earmark-spreadsheet-fill me-1"></i>Rekap & Relatóriu
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        
+        <!-- TAB 1: JERE ORIENTADOR -->
+        <div class="tab-pane fade show active" id="tabOrientador" role="tabpanel">
+          <form id="formTambahOri" onsubmit="submeteOrientadorBaru(event)" class="bg-light p-3 rounded-3 mb-4 border">
+            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-plus-fill me-1"></i>Aumenta Orientador Foun</h6>
+            <div class="row g-2">
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">Kódigu</label>
+                <input type="text" id="admKode" class="form-control form-control-sm" placeholder="INT-03" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Naran Orientador</label>
+                <input type="text" id="admNaran" class="form-control form-control-sm" placeholder="Naran kompletu & títulu" required>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Posizaun</label>
+                <select id="admPosizaun" class="form-select form-select-sm" required>
+                  <option value="Orientador Internal">Orientador Internal</option>
+                  <option value="Orientador External">Orientador External</option>
+                </select>
+              </div>
+              <div class="col-md-1">
+                <label class="form-label small fw-semibold">Sexu</label>
+                <select id="admSexu" class="form-select form-select-sm">
+                  <option value="Mane">Mane</option>
+                  <option value="Feto">Feto</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">PIN Login</label>
+                <input type="text" id="admPin" class="form-control form-control-sm" placeholder="1234" required>
+              </div>
+              <div class="col-md-4 mt-2">
+                <label class="form-label small fw-semibold">Telefone (Opsionál)</label>
+                <input type="text" id="admTelefone" class="form-control form-control-sm" placeholder="77xxxxxx">
+              </div>
+              <div class="col-md-8 mt-2 d-flex align-items-end justify-content-end">
+                <button type="submit" class="btn btn-primary btn-sm fw-bold px-4">
+                  <i class="bi bi-plus-circle me-1"></i>Rai Orientador Foun
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <h6 class="fw-bold text-dark mb-2">Lista Orientador Hotu</h6>
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle small">
+              <thead class="table-dark">
+                <tr>
+                  <th>Kódigu</th>
+                  <th>Naran Orientador</th>
+                  <th>Posizaun</th>
+                  <th>Telefone</th>
+                  <th>PIN</th>
+                  <th>Estadu</th>
+                  <th class="text-center">Asaun</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAdminOri"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: JERE ESTUDANTE -->
+        <div class="tab-pane fade" id="tabEstudante" role="tabpanel">
+          <div class="d-flex justify-content-end mb-2">
+            <button class="btn btn-outline-success btn-sm fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBulkImport">
+              <i class="bi bi-file-earmark-excel me-1"></i>Import Massal (Copy-Paste husi Excel)
+            </button>
+          </div>
+
+          <!-- Form Import Massal (Collapse) -->
+          <div class="collapse mb-4" id="collapseBulkImport">
+            <div class="bg-success-subtle p-3 rounded-3 border border-success">
+              <h6 class="fw-bold text-success mb-1"><i class="bi bi-clipboard-data me-1"></i>Import Estudante Massal</h6>
+              <p class="small text-muted mb-2">
+                Copy liña sira husi Excel ho orden koluna: <strong>NRE | Naran Completu | Sexu | Telefone | Kode_Internal | Kode_External | Tinan_ESS</strong>, depois paste iha kaixa okos:
+              </p>
+              <textarea id="txtBulkEst" class="form-control form-control-sm font-monospace mb-2" rows="4" placeholder="20240201010&#9;Ana Maria&#9;Feto&#9;77112233&#9;INT-01&#9;EXT-01&#9;2026"></textarea>
+              <div class="d-flex justify-content-between align-items-center">
+                <span id="lblBulkCount" class="small fw-semibold text-success"></span>
+                <button type="button" class="btn btn-success btn-sm fw-bold" onclick="prosesImportMassal()">
+                  <i class="bi bi-upload me-1"></i>Importa Agora
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <form id="formTambahEst" onsubmit="submeteEstudanteBaru(event)" class="bg-light p-3 rounded-3 mb-4 border">
+            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-plus-fill me-1"></i>Aumenta Estudante Foun</h6>
+            <div class="row g-2">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">NRE Estudante</label>
+                <input type="text" id="estNre" class="form-control form-control-sm" placeholder="20230201009" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Naran Completu</label>
+                <input type="text" id="estNaran" class="form-control form-control-sm" placeholder="Naran kompletu estudante" required>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">Sexu</label>
+                <select id="estSexu" class="form-select form-select-sm">
+                  <option value="Mane">Mane</option>
+                  <option value="Feto">Feto</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Tinan ESS</label>
+                <input type="number" id="estTinan" class="form-control form-control-sm" value="2026" min="2020" max="2099" required>
+              </div>
+              <div class="col-md-3 mt-2">
+                <label class="form-label small fw-semibold">Telefone (Opsionál)</label>
+                <input type="text" id="estTelefone" class="form-control form-control-sm" placeholder="77xxxxxx">
+              </div>
+              <div class="col-md-3 mt-2">
+                <label class="form-label small fw-semibold">Orientador Internal</label>
+                <select id="estKodeInt" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-md-3 mt-2">
+                <label class="form-label small fw-semibold">Orientador External</label>
+                <select id="estKodeExt" class="form-select form-select-sm"></select>
+              </div>
+              <div class="col-md-3 mt-2 d-flex align-items-end justify-content-end">
+                <button type="submit" class="btn btn-primary btn-sm fw-bold w-100">
+                  <i class="bi bi-plus-circle me-1"></i>Rai Estudante
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h6 class="fw-bold text-dark mb-0">Lista Estudante & Distribuisaun Orientador</h6>
+            <div class="d-flex gap-2 flex-wrap">
+              <div class="input-group input-group-sm" style="width: 220px;">
+                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                <input type="text" id="adminSearchEst" class="form-control" placeholder="Buka NRE / Naran..." oninput="renderTabelaAdminEstudante()">
+              </div>
+              <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text bg-light fw-semibold">Tinan:</span>
+                <select id="adminFilterTinanEst" class="form-select" onchange="renderTabelaAdminEstudante()">
+                  <option value="ALL">Hotu</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle small">
+              <thead class="table-dark">
+                <tr>
+                  <th>Tinan</th>
+                  <th>NRE</th>
+                  <th>Naran Completu</th>
+                  <th>Orientador Internal</th>
+                  <th>Orientador External</th>
+                  <th>Estadu</th>
+                  <th class="text-center">Asaun</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyAdminEst"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: REKAP & RELATÓRIU -->
+        <div class="tab-pane fade" id="tabRekap" role="tabpanel">
+          <div class="print-header d-none">
+            <h4 class="fw-bold mb-0">RELATÓRIU AVALIASAUN ESTAJIU SERVISU SOSIÁL (ESS)</h4>
+            <p id="printSubtitle" class="mb-0 small">Rekapitulasaun Valor Finál Estudante</p>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print">
+            <div class="d-flex gap-2 flex-wrap">
+              <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text bg-light fw-semibold">Tinan ESS:</span>
+                <select id="rekapFilterTinan" class="form-select fw-bold" onchange="renderTabelaRekap()">
+                  <option value="ALL">Tinan Hotu</option>
+                </select>
+              </div>
+              <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text bg-light fw-semibold">Status:</span>
+                <select id="rekapFilterStatus" class="form-select" onchange="renderTabelaRekap()">
+                  <option value="ALL">Status Hotu</option>
+                  <option value="Kompletu">Kompletu</option>
+                  <option value="External De'it">External De'it</option>
+                  <option value="Internal De'it">Internal De'it</option>
+                  <option value="sedauk Avalia">Sedauk Avalia</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-success btn-sm fw-bold" onclick="exportRekapExcel()">
+                <i class="bi bi-file-earmark-excel-fill me-1"></i>Download Excel (.xls)
+              </button>
+              <button type="button" class="btn btn-danger btn-sm fw-bold" onclick="printRekapPDF()">
+                <i class="bi bi-printer-fill me-1"></i>Print / Save PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table id="tableRekapExport" class="table table-bordered table-striped align-middle small">
+              <thead class="table-dark text-center">
+                <tr>
+                  <th>Nu.</th>
+                  <th>Tinan</th>
+                  <th>NRE</th>
+                  <th class="text-start">Naran Completu</th>
+                  <th>A1</th><th>A2</th><th>A3</th><th>A4</th>
+                  <th>B1</th><th>B2</th>
+                  <th>C1</th><th>C2</th><th>C3</th>
+                  <th>D1</th><th>D2</th><th>D3</th>
+                  <th class="bg-success">Média Finál</th>
+                  <th>Status</th>
+                  <th class="text-start">Observasaun (Ext / Int)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRekap"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 1. LOGIN ORIENTADOR -->
+    <div id="cardLogin" class="card card-custom p-4">
+      <h5 class="fw-bold text-primary mb-3"><i class="bi bi-shield-lock me-2"></i>1. Asesu Orientador (Login)</h5>
+      
+      <form onsubmit="verifikaPin(event)">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Posizaun Orientador</label>
+            <select id="selectPosizaun" class="form-select" onchange="filterOrientador()" required>
+              <option value="">-- Hili Posizaun --</option>
+              <option value="Orientador Internal">Orientador Internal</option>
+              <option value="Orientador External">Orientador External</option>
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold">Naran Orientador (Ativu de'it)</label>
+            <select id="selectOrientador" class="form-select" onchange="fokusPin()" disabled required>
+              <option value="">-- Hili Posizaun Uluk --</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">PIN Seguransa</label>
+            <div class="input-group">
+              <input type="password" id="inputPin" class="form-control" placeholder="****" disabled required>
+              <button class="btn btn-outline-secondary" type="button" onclick="togglePinVisibility()" title="Haree/Subar PIN">
+                <i id="iconEye" class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          <button type="submit" id="btnLogin" class="btn btn-primary fw-bold" disabled>
+            <i class="bi bi-box-arrow-in-right me-2"></i>Tama ba Formuláriu
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Bar Info Sesi Aktif + Filter Tinan ESS + Troka PIN -->
+    <div id="barSesi" class="card card-custom p-3 bg-white border-start border-4 border-primary hidden-section">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+          <span class="text-muted small d-block">Orientador Ativu:</span>
+          <strong id="lblNaranAtivu" class="fs-5 text-dark"></strong>
+          <span id="badgeRole" class="badge bg-primary badge-posizaun ms-2"></span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="input-group input-group-sm" style="width: auto;">
+            <span class="input-group-text bg-light fw-semibold"><i class="bi bi-calendar-event me-1"></i>Tinan ESS:</span>
+            <select id="filterTinan" class="form-select fw-bold text-primary" onchange="aplicaFilterTinan()">
+              <option value="ALL">Tinan Hotu</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="lokeModalTrokaPin()">
+            <i class="bi bi-key me-1"></i>Troka PIN
+          </button>
+
+          <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" onclick="logoutOrientador()">
+            <i class="bi bi-box-arrow-left me-1"></i>Sai
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD KARTU RINGKASAN PROGRES -->
+    <div id="dashboardProgres" class="hidden-section mb-4">
+      <div class="row g-3 mb-2">
+        <div class="col-4">
+          <div class="card stat-card shadow-sm bg-primary text-white p-3 text-center">
+            <div class="small opacity-75">Total Estudante</div>
+            <div id="statTotal" class="fs-3 fw-bold">0</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stat-card shadow-sm bg-success text-white p-3 text-center">
+            <div class="small opacity-75">Avalia Ona</div>
+            <div id="statAvaliado" class="fs-3 fw-bold">0</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="card stat-card shadow-sm bg-warning text-dark p-3 text-center">
+            <div class="small opacity-75">Seidauk Avalia</div>
+            <div id="statPendente" class="fs-3 fw-bold">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="progress" style="height: 10px; border-radius: 10px;">
+        <div id="barProgres" class="progress-bar bg-success progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- 2. FORMULÁRIU AVALIASAUN -->
+    <div id="cardFormulario" class="card card-custom p-4 hidden-section">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 id="judulForm" class="fw-bold text-primary mb-0">
+          <i class="bi bi-pencil-square me-2"></i>2. Input Valor Avaliasaun
+        </h5>
+        <button type="button" id="btnCancelEdit" class="btn btn-sm btn-outline-secondary hidden-section" onclick="kanselaEdit()">
+          <i class="bi bi-x-circle me-1"></i>Kansela Edit
+        </button>
+      </div>
+
+      <form id="formAvaliasaun" onsubmit="submitForm(event)">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Hili Estudante (Tinan - NRE - Naran)</label>
+          <select id="selectNRE" class="form-select border-primary" onchange="toggleFormNilai()" required>
+            <option value="">-- Hili Estudante --</option>
+          </select>
+          <div id="infoNRE" class="form-text text-success fw-semibold mt-1"></div>
+        </div>
+
+        <!-- Disabled se seidauk hili estudante -->
+        <fieldset id="fieldsetNilai" disabled>
+          
+          <!-- External (A1 - C3) pakai Accordion agar ramah layar HP -->
+          <div id="blokExternal" class="hidden-section mb-3">
+            <div class="accordion" id="accordionExternal">
+              <!-- Seksaun A -->
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseA">
+                    A. Disiplina ESS (A1 - A4)
+                  </button>
+                </h2>
+                <div id="collapseA" class="accordion-collapse collapse show">
+                  <div class="accordion-body">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="form-label">A1. Pontualidade / Disiplina (0-100)</label>
+                        <input type="number" id="valA1" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">A2. Etika no Komportamentu (0-100)</label>
+                        <input type="number" id="valA2" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">A3. Responsabilidade iha Servisu (0-100)</label>
+                        <input type="number" id="valA3" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">A4. Kooperasaun ho Ekipa (0-100)</label>
+                        <input type="number" id="valA4" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Seksaun B -->
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseB">
+                    B. Dezempeñu Prátika (B1 - B2)
+                  </button>
+                </h2>
+                <div id="collapseB" class="accordion-collapse collapse show">
+                  <div class="accordion-body">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="form-label">B1. Kapasidade Téknika / Prátika (0-100)</label>
+                        <input type="number" id="valB1" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">B2. Inisiativa no Kreatividade (0-100)</label>
+                        <input type="number" id="valB2" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Seksaun C -->
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseC">
+                    C. Relatóriu no Komunikasaun (C1 - C3)
+                  </button>
+                </h2>
+                <div id="collapseC" class="accordion-collapse collapse show">
+                  <div class="accordion-body">
+                    <div class="row g-3">
+                      <div class="col-md-4">
+                        <label class="form-label">C1. Komunikasaun (0-100)</label>
+                        <input type="number" id="valC1" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">C2. Rezolve Problema (0-100)</label>
+                        <input type="number" id="valC2" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">C3. Relatóriu Atividade (0-100)</label>
+                        <input type="number" id="valC3" class="form-control ext-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                        <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Internal (D1 - D3) -->
+          <div id="blokInternal" class="hidden-section">
+            <div class="section-title">D. Avaliasaun Orientador Internal</div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label">D1. Konsultasaun / Orientasaun (0-100)</label>
+                <input type="number" id="valD1" class="form-control int-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">D2. Kualidade Relatóriu ESS (0-100)</label>
+                <input type="number" id="valD2" class="form-control int-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">D3. Aprezentasaun / Defeza (0-100)</label>
+                <input type="number" id="valD3" class="form-control int-input nota-input" min="0" max="100" step="0.01" oninput="atualizaPreviewMedia()">
+                <div class="invalid-feedback">Valor tenke entre 0 to'o 100.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Observasaun / Komentáriu -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="bi bi-chat-left-text me-1"></i>Observasaun / Komentáriu (Opsionál)</label>
+            <textarea id="valObservasaun" class="form-control" rows="2" placeholder="Hakerek nota ka komentáriu kona-ba dezempeñu estudante nian..."></textarea>
+          </div>
+
+          <!-- Pratinjau Nilai Rata-Rata Otomatis -->
+          <div class="preview-box d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+              <span class="fw-bold text-success d-block"><i class="bi bi-calculator me-1"></i>Média Provisória (Pratinjau):</span>
+              <small class="text-muted">Kalkulasaun automátika husi valór ne'ebé hatama</small>
+            </div>
+            <div class="text-end">
+              <span id="lblPreviewMedia" class="fs-3 fw-bold text-success">0.00</span>
+              <span id="lblPreviewPredikadu" class="badge bg-secondary ms-2">-</span>
+            </div>
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" id="btnSubmitAva" class="btn btn-success btn-lg fw-bold">
+              <i class="bi bi-check-circle me-2"></i>Rai Valor Avaliasaun
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+
+    <!-- 3. LISTA ESTUDANTE NE'EBÉ AVALIA ONA -->
+    <div id="cardAvaliados" class="card card-custom p-4 hidden-section">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="fw-bold text-success mb-0"><i class="bi bi-list-check me-2"></i>3. Estudante ne'ebé Avalia Ona</h5>
+        <div class="input-group input-group-sm" style="width: 240px;">
+          <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+          <input type="text" id="searchAvaliados" class="form-control" placeholder="Buka NRE / Naran..." oninput="renderTabelaAvaliados()">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small">
+          <thead id="theadAvaliados" class="table-success">
+            <tr>
+              <th style="width: 50px;">Nu.</th>
+              <th>NRE</th>
+              <th>Naran</th>
+              <th class="text-center">D1</th>
+              <th class="text-center">D2</th>
+              <th class="text-center">D3</th>
+              <th>obs</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAvaliados"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer-ess mt-auto py-3 bg-white border-top no-print">
+    <div class="container" style="max-width: 1120px;">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small text-muted">
+        <div>
+          <span class="fw-bold text-primary">
+            <i class="bi bi-clipboard-check-fill me-1"></i>Sistema Avaliasaun ESS
+          </span>
+          <span class="d-none d-sm-inline"> &mdash; Estajiu Servisu Sosiál</span>
+        </div>
+        <div>
+          &copy; 2026 Koordenasaun ESS - DEI - FECT - UNTL
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let orientadoresGlob = [];
+    let dadosOrientadorAtivu = null;
+    let dadosAdminGlob = null;
+    let pinAdminAtivu = '';
+    let modalAdminInstance = null;
+    let modalTrokaPinInstance = null;
+    let isEditMode = false;
+
+    const Toast = Swal.mixin({
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+
+    function showLoading(show) {
+      document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+    }
+
+    function fmtNota(val) {
+      return (val !== '' && val !== null && val !== undefined) ? val : '-';
+    }
+
+    function getStatusBadge(status) {
+      const s = String(status || '').toLowerCase();
+      if (s === 'kompletu') {
+        return `<span class="badge bg-success">${status}</span>`;
+      } else if (s.includes('internal') || s.includes('external')) {
+        return `<span class="badge bg-warning text-dark">${status}</span>`;
+      }
+      return `<span class="badge bg-secondary">${status || 'Sedauk Avalia'}</span>`;
+    }
+
+    window.onload = function() {
+      modalAdminInstance = new bootstrap.Modal(document.getElementById('modalPinAdmin'));
+      modalTrokaPinInstance = new bootstrap.Modal(document.getElementById('modalTrokaPin'));
+      carregarOrientadoresLogin();
+    };
+
+    function carregarOrientadoresLogin() {
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          orientadoresGlob = res || [];
+          showLoading(false);
+        })
+        .withFailureHandler(err => {
+          showLoading(false);
+          Swal.fire('Erru', 'Erru karrega orientador: ' + err.message, 'error');
+        })
+        .getOrientadores();
+    }
+
+    // ==========================================
+    // LOGIN, TROKA PIN & SESI ORIENTADOR
+    // ==========================================
+
+    function filterOrientador() {
+      const pos = document.getElementById('selectPosizaun').value;
+      const selOri = document.getElementById('selectOrientador');
+      const inpPin = document.getElementById('inputPin');
+      const btnLog = document.getElementById('btnLogin');
+
+      selOri.innerHTML = '<option value="">-- Hili Orientador --</option>';
+
+      if (!pos) {
+        selOri.disabled = true;
+        inpPin.disabled = true;
+        btnLog.disabled = true;
+        return;
+      }
+
+      const filtradu = orientadoresGlob.filter(o => o.posizaun === pos);
+      filtradu.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.kode;
+        opt.textContent = `${o.kode} - ${o.naran}`;
+        opt.dataset.naran = o.naran;
+        selOri.appendChild(opt);
+      });
+
+      selOri.disabled = false;
+      inpPin.disabled = false;
+      btnLog.disabled = false;
+    }
+
+    function fokusPin() {
+      if (document.getElementById('selectOrientador').value) {
+        document.getElementById('inputPin').focus();
+      }
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById('inputPin');
+      const icon = document.getElementById('iconEye');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+      } else {
+        inp.type = 'password';
+        icon.className = 'bi bi-eye';
+      }
+    }
+
+    function verifikaPin(e) {
+      e.preventDefault();
+      const pos = document.getElementById('selectPosizaun').value;
+      const selOri = document.getElementById('selectOrientador');
+      const kode = selOri.value;
+      const naranOri = selOri.options[selOri.selectedIndex].dataset.naran;
+      const pin = document.getElementById('inputPin').value;
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosOrientadorAtivu = {
+              kode: kode,
+              naran: naranOri,
+              posizaun: pos,
+              pin: pin,
+              pendentes: res.pendentes,
+              avaliados: res.avaliados,
+              tinanList: res.tinanList
+            };
+            Toast.fire({ icon: 'success', title: `Bem-vindu, ${naranOri}!` });
+            iniciaSesiOrientador();
+          } else {
+            Swal.fire('Aksesu Negadu', res.message, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          showLoading(false);
+          Swal.fire('Erru Servidor', err.message, 'error');
+        })
+        .autentikaNoGetDados(kode, pos, pin);
+    }
+
+    function iniciaSesiOrientador() {
+      document.getElementById('cardLogin').classList.add('hidden-section');
+      document.getElementById('btnToggleAdmin').classList.add('hidden-section');
+      document.getElementById('barSesi').classList.remove('hidden-section');
+      document.getElementById('dashboardProgres').classList.remove('hidden-section');
+      document.getElementById('cardFormulario').classList.remove('hidden-section');
+      document.getElementById('cardAvaliados').classList.remove('hidden-section');
+
+      document.getElementById('lblNaranAtivu').textContent = dadosOrientadorAtivu.naran;
+      document.getElementById('badgeRole').textContent = dadosOrientadorAtivu.posizaun;
+
+      const selTinan = document.getElementById('filterTinan');
+      selTinan.innerHTML = '<option value="ALL">Tinan Hotu</option>';
+      dadosOrientadorAtivu.tinanList.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        selTinan.appendChild(opt);
+      });
+
+      const isInternal = dadosOrientadorAtivu.posizaun.toLowerCase().includes('internal');
+      const extInputs = document.querySelectorAll('.ext-input');
+      const intInputs = document.querySelectorAll('.int-input');
+
+      if (isInternal) {
+        document.getElementById('blokInternal').classList.remove('hidden-section');
+        document.getElementById('blokExternal').classList.add('hidden-section');
+        intInputs.forEach(el => el.required = true);
+        extInputs.forEach(el => el.required = false);
+      } else {
+        document.getElementById('blokExternal').classList.remove('hidden-section');
+        document.getElementById('blokInternal').classList.add('hidden-section');
+        extInputs.forEach(el => el.required = true);
+        intInputs.forEach(el => el.required = false);
+      }
+
+      aplicaFilterTinan();
+    }
+
+    function lokeModalTrokaPin() {
+      document.getElementById('inpPinTuan').value = '';
+      document.getElementById('inpPinFoun').value = '';
+      document.getElementById('inpPinKonfirma').value = '';
+      modalTrokaPinInstance.show();
+    }
+
+    function submeteTrokaPin(e) {
+      e.preventDefault();
+      const pinTuan = document.getElementById('inpPinTuan').value;
+      const pinFoun = document.getElementById('inpPinFoun').value;
+      const pinKonfirma = document.getElementById('inpPinKonfirma').value;
+
+      if (pinFoun !== pinKonfirma) {
+        Swal.fire('Atensaun', 'PIN foun no konfirmasaun la hanesan!', 'warning');
+        return;
+      }
+
+      modalTrokaPinInstance.hide();
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosOrientadorAtivu.pin = res.newPin;
+            Swal.fire('Susesu!', res.message, 'success');
+          } else {
+            Swal.fire('Erru', res.message, 'error');
+          }
+        })
+        .orientadorTrokaPin(dadosOrientadorAtivu.kode, pinTuan, pinFoun);
+    }
+
+    function logoutOrientador() {
+      dadosOrientadorAtivu = null;
+      isEditMode = false;
+      document.getElementById('formAvaliasaun').reset();
+      document.getElementById('inputPin').value = '';
+      document.getElementById('searchAvaliados').value = '';
+      document.getElementById('barSesi').classList.add('hidden-section');
+      document.getElementById('dashboardProgres').classList.add('hidden-section');
+      document.getElementById('cardFormulario').classList.add('hidden-section');
+      document.getElementById('cardAvaliados').classList.add('hidden-section');
+      document.getElementById('cardLogin').classList.remove('hidden-section');
+      document.getElementById('btnToggleAdmin').classList.remove('hidden-section');
+      carregarOrientadoresLogin();
+    }
+
+    // ==========================================
+    // DASHBOARD, FORMULÁRIU & LISTA AVALIASAUN
+    // ==========================================
+
+    function aplicaFilterTinan() {
+      if (!dadosOrientadorAtivu) return;
+      kanselaEdit();
+
+      const tinanSel = document.getElementById('filterTinan').value;
+      const selNRE = document.getElementById('selectNRE');
+      selNRE.innerHTML = '<option value="">-- Hili Estudante --</option>';
+
+      const pendFiltradu = dadosOrientadorAtivu.pendentes.filter(
+        est => tinanSel === 'ALL' || est.tinan === tinanSel
+      );
+      const avaFiltradu = dadosOrientadorAtivu.avaliados.filter(
+        est => tinanSel === 'ALL' || est.tinan === tinanSel
+      );
+
+      // Atualiza Dashboard Progres
+      const total = pendFiltradu.length + avaFiltradu.length;
+      const pct = total > 0 ? Math.round((avaFiltradu.length / total) * 100) : 0;
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statAvaliado').textContent = avaFiltradu.length;
+      document.getElementById('statPendente').textContent = pendFiltradu.length;
+      const bar = document.getElementById('barProgres');
+      bar.style.width = `${pct}%`;
+      bar.title = `${pct}% Kompletu`;
+
+      pendFiltradu.forEach(est => {
+        const opt = document.createElement('option');
+        opt.value = est.nre;
+        opt.textContent = `${est.tinan} - ${est.nre} - ${est.naran}`;
+        opt.dataset.naran = est.naran;
+        opt.dataset.tinan = est.tinan;
+        selNRE.appendChild(opt);
+      });
+
+      toggleFormNilai();
+      renderTabelaAvaliados();
+    }
+
+    function toggleFormNilai() {
+      const selNRE = document.getElementById('selectNRE');
+      const fieldset = document.getElementById('fieldsetNilai');
+      const infoNRE = document.getElementById('infoNRE');
+
+      if (selNRE.value) {
+        fieldset.disabled = false;
+        const opt = selNRE.options[selNRE.selectedIndex];
+        infoNRE.textContent = `Estudante: ${opt.dataset.naran} (NRE: ${selNRE.value} | Tinan: ${opt.dataset.tinan})`;
+      } else {
+        fieldset.disabled = true;
+        infoNRE.textContent = '';
+      }
+      atualizaPreviewMedia();
+    }
+
+    // Kalkula Média Otomatis & Validasi Input 0-100
+    function atualizaPreviewMedia() {
+      if (!dadosOrientadorAtivu) return;
+      const isInternal = dadosOrientadorAtivu.posizaun.toLowerCase().includes('internal');
+      const selector = isInternal ? '.int-input' : '.ext-input';
+      const inputs = document.querySelectorAll(selector);
+
+      let soma = 0;
+      let count = 0;
+      let hasInvalid = false;
+
+      inputs.forEach(inp => {
+        const raw = inp.value;
+        if (raw !== '') {
+          const num = Number(raw);
+          if (isNaN(num) || num < 0 || num > 100) {
+            inp.classList.add('is-invalid');
+            hasInvalid = true;
+          } else {
+            inp.classList.remove('is-invalid');
+            soma += num;
+            count++;
+          }
+        } else {
+          inp.classList.remove('is-invalid');
+        }
+      });
+
+      const divisor = isInternal ? 3 : 9;
+      const media = count > 0 ? (soma / divisor) : 0;
+      document.getElementById('lblPreviewMedia').textContent = media.toFixed(2);
+
+      const badgePred = document.getElementById('lblPreviewPredikadu');
+      if (count === 0) {
+        badgePred.className = 'badge bg-secondary ms-2';
+        badgePred.textContent = '-';
+      } else if (media >= 80) {
+        badgePred.className = 'badge bg-success ms-2';
+        badgePred.textContent = 'Di\'ak Tebes';
+      } else if (media >= 60) {
+        badgePred.className = 'badge bg-primary ms-2';
+        badgePred.textContent = 'Di\'ak';
+      } else {
+        badgePred.className = 'badge bg-danger ms-2';
+        badgePred.textContent = 'Presiza Hasa\'e';
+      }
+
+      document.getElementById('btnSubmitAva').disabled = hasInvalid;
+    }
+
+    function renderTabelaAvaliados() {
+      const tinanSel = document.getElementById('filterTinan').value;
+      const searchQ = document.getElementById('searchAvaliados').value.trim().toLowerCase();
+      const thead = document.getElementById('theadAvaliados');
+      const tbody = document.getElementById('tbodyAvaliados');
+      const isInternal = dadosOrientadorAtivu.posizaun.toLowerCase().includes('internal');
+
+      if (isInternal) {
+        thead.innerHTML = `
+          <tr>
+            <th style="width: 50px;">Nu.</th>
+            <th>NRE</th>
+            <th>Naran</th>
+            <th class="text-center">D1</th>
+            <th class="text-center">D2</th>
+            <th class="text-center">D3</th>
+            <th>obs</th>
+          </tr>
+        `;
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th style="width: 50px;">Nu.</th>
+            <th>NRE</th>
+            <th>Naran</th>
+            <th class="text-center">A1</th>
+            <th class="text-center">A2</th>
+            <th class="text-center">A3</th>
+            <th class="text-center">A4</th>
+            <th class="text-center">B1</th>
+            <th class="text-center">B2</th>
+            <th class="text-center">C1</th>
+            <th class="text-center">C2</th>
+            <th class="text-center">C3</th>
+            <th>obs</th>
+          </tr>
+        `;
+      }
+
+      tbody.innerHTML = '';
+
+      const avaFiltradu = dadosOrientadorAtivu.avaliados.filter(est => {
+        const matchTinan = tinanSel === 'ALL' || est.tinan === tinanSel;
+        const matchSearch = !searchQ || est.nre.toLowerCase().includes(searchQ) || est.naran.toLowerCase().includes(searchQ);
+        return matchTinan && matchSearch;
+      });
+
+      const colSpan = isInternal ? 7 : 13;
+
+      if (avaFiltradu.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted py-3">La iha dadus estudante ne'ebé avalia.</td></tr>`;
+        return;
+      }
+
+      avaFiltradu.forEach((est, idx) => {
+        const nu = `${idx + 1}.`;
+        const v = est.valores || {};
+
+        const kolunaValor = isInternal
+          ? `
+            <td class="text-center fw-semibold">${fmtNota(v.D1)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.D2)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.D3)}</td>
+          `
+          : `
+            <td class="text-center fw-semibold">${fmtNota(v.A1)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.A2)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.A3)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.A4)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.B1)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.B2)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.C1)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.C2)}</td>
+            <td class="text-center fw-semibold">${fmtNota(v.C3)}</td>
+          `;
+
+        const obsNote = est.observasaun ? `<div class="text-muted fst-italic mt-1" style="font-size:0.75rem;">"${est.observasaun}"</div>` : '';
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${nu}</td>
+            <td class="fw-semibold">${est.nre}</td>
+            <td>${est.naran}</td>
+            ${kolunaValor}
+            <td>
+              <div class="d-flex align-items-center justify-content-between gap-1 text-nowrap">
+                ${getStatusBadge(est.statusAvaliasaun)}
+                <button type="button" class="btn btn-sm btn-warning py-0 px-2 fw-semibold" onclick="editaAvaliasaun('${est.nre}')" title="Edita Valor">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </div>
+              ${obsNote}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function editaAvaliasaun(nreTarget) {
+      const est = dadosOrientadorAtivu.avaliados.find(x => x.nre === nreTarget);
+      if (!est) return;
+
+      isEditMode = true;
+      const cardForm = document.getElementById('cardFormulario');
+      cardForm.classList.add('edit-mode-card');
+      document.getElementById('judulForm').innerHTML = `<i class="bi bi-pencil-fill text-warning me-2"></i>Edita Valor Avaliasaun (${est.naran})`;
+      document.getElementById('btnCancelEdit').classList.remove('hidden-section');
+      document.getElementById('btnSubmitAva').innerHTML = '<i class="bi bi-save me-2"></i>Atualiza Valor Avaliasaun';
+
+      const selNRE = document.getElementById('selectNRE');
+      const oldTemp = selNRE.querySelector('option[data-temp="true"]');
+      if (oldTemp) oldTemp.remove();
+
+      const opt = document.createElement('option');
+      opt.value = est.nre;
+      opt.textContent = `${est.tinan} - ${est.nre} - ${est.naran} (Modo Edita)`;
+      opt.dataset.naran = est.naran;
+      opt.dataset.tinan = est.tinan;
+      opt.dataset.temp = 'true';
+      selNRE.appendChild(opt);
+      selNRE.value = est.nre;
+
+      toggleFormNilai();
+
+      const isInternal = dadosOrientadorAtivu.posizaun.toLowerCase().includes('internal');
+      if (isInternal) {
+        document.getElementById('valD1').value = est.valores.D1;
+        document.getElementById('valD2').value = est.valores.D2;
+        document.getElementById('valD3').value = est.valores.D3;
+      } else {
+        document.getElementById('valA1').value = est.valores.A1;
+        document.getElementById('valA2').value = est.valores.A2;
+        document.getElementById('valA3').value = est.valores.A3;
+        document.getElementById('valA4').value = est.valores.A4;
+        document.getElementById('valB1').value = est.valores.B1;
+        document.getElementById('valB2').value = est.valores.B2;
+        document.getElementById('valC1').value = est.valores.C1;
+        document.getElementById('valC2').value = est.valores.C2;
+        document.getElementById('valC3').value = est.valores.C3;
+      }
+
+      document.getElementById('valObservasaun').value = est.observasaun || '';
+      atualizaPreviewMedia();
+      cardForm.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function kanselaEdit() {
+      isEditMode = false;
+      const cardForm = document.getElementById('cardFormulario');
+      cardForm.classList.remove('edit-mode-card');
+      document.getElementById('judulForm').innerHTML = '<i class="bi bi-pencil-square me-2"></i>2. Input Valor Avaliasaun';
+      document.getElementById('btnCancelEdit').classList.add('hidden-section');
+      document.getElementById('btnSubmitAva').innerHTML = '<i class="bi bi-check-circle me-2"></i>Rai Valor Avaliasaun';
+
+      document.getElementById('formAvaliasaun').reset();
+      document.querySelectorAll('.nota-input').forEach(el => el.classList.remove('is-invalid'));
+
+      const selNRE = document.getElementById('selectNRE');
+      const oldTemp = selNRE.querySelector('option[data-temp="true"]');
+      if (oldTemp) oldTemp.remove();
+      selNRE.value = '';
+
+      toggleFormNilai();
+    }
+
+    function submitForm(e) {
+      e.preventDefault();
+      const selNRE = document.getElementById('selectNRE');
+      if (!selNRE.value) return;
+
+      const opt = selNRE.options[selNRE.selectedIndex];
+      const isInternal = dadosOrientadorAtivu.posizaun.toLowerCase().includes('internal');
+
+      const payload = {
+        kodeOrientador: dadosOrientadorAtivu.kode,
+        naranOrientador: dadosOrientadorAtivu.naran,
+        posizaun: dadosOrientadorAtivu.posizaun,
+        pin: dadosOrientadorAtivu.pin,
+        nre: selNRE.value,
+        naranEstudante: opt.dataset.naran,
+        tinanEss: opt.dataset.tinan,
+        observasaun: document.getElementById('valObservasaun').value
+      };
+
+      if (isInternal) {
+        payload.d1 = document.getElementById('valD1').value;
+        payload.d2 = document.getElementById('valD2').value;
+        payload.d3 = document.getElementById('valD3').value;
+      } else {
+        payload.a1 = document.getElementById('valA1').value;
+        payload.a2 = document.getElementById('valA2').value;
+        payload.a3 = document.getElementById('valA3').value;
+        payload.a4 = document.getElementById('valA4').value;
+        payload.b1 = document.getElementById('valB1').value;
+        payload.b2 = document.getElementById('valB2').value;
+        payload.c1 = document.getElementById('valC1').value;
+        payload.c2 = document.getElementById('valC2').value;
+        payload.c3 = document.getElementById('valC3').value;
+      }
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res.status === 'success') {
+            Toast.fire({ icon: 'success', title: res.message });
+            google.script.run
+              .withSuccessHandler(updated => {
+                showLoading(false);
+                if (updated.status === 'success') {
+                  dadosOrientadorAtivu.pendentes = updated.pendentes;
+                  dadosOrientadorAtivu.avaliados = updated.avaliados;
+                  dadosOrientadorAtivu.tinanList = updated.tinanList;
+                  aplicaFilterTinan();
+                }
+              })
+              .autentikaNoGetDados(dadosOrientadorAtivu.kode, dadosOrientadorAtivu.posizaun, dadosOrientadorAtivu.pin);
+          } else {
+            showLoading(false);
+            Swal.fire('Erru', res.message, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          showLoading(false);
+          Swal.fire('Erru', 'Erru bainhira rai avaliasaun: ' + err.message, 'error');
+        })
+        .guardarAvaliasaun(payload);
+    }
+
+    // ==========================================
+    // PAINÉL ADMIN (KOORDENADÓR)
+    // ==========================================
+
+    function lokeModalAdmin() {
+      document.getElementById('pinAdminInput').value = '';
+      modalAdminInstance.show();
+      setTimeout(() => document.getElementById('pinAdminInput').focus(), 400);
+    }
+
+    function verifikaPinAdmin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('pinAdminInput').value;
+      modalAdminInstance.hide();
+      showLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            pinAdminAtivu = pin;
+            dadosAdminGlob = res;
+            document.getElementById('cardLogin').classList.add('hidden-section');
+            document.getElementById('btnToggleAdmin').classList.add('hidden-section');
+            document.getElementById('panelAdmin').classList.remove('hidden-section');
+            Toast.fire({ icon: 'success', title: 'Bem-vindu ba Painél Admin!' });
+            renderAdminKompletu();
+          } else {
+            Swal.fire('PIN Sala', res.message, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          showLoading(false);
+          Swal.fire('Erru', err.message, 'error');
+        })
+        .adminGetDadosKompletu(pin);
+    }
+
+    function takaPanelAdmin() {
+      pinAdminAtivu = '';
+      dadosAdminGlob = null;
+      document.getElementById('panelAdmin').classList.add('hidden-section');
+      document.getElementById('cardLogin').classList.remove('hidden-section');
+      document.getElementById('btnToggleAdmin').classList.remove('hidden-section');
+      carregarOrientadoresLogin();
+    }
+
+    function renderAdminKompletu() {
+      if (!dadosAdminGlob) return;
+
+      // 1. Tabela Orientador
+      const tbOri = document.getElementById('tbodyAdminOri');
+      tbOri.innerHTML = '';
+      dadosAdminGlob.orientadores.forEach(o => {
+        const isAtivu = o.status.toLowerCase() === 'ativu';
+        const badge = isAtivu
+          ? '<span class="badge bg-success">Ativu</span>'
+          : '<span class="badge bg-danger">Non-Ativu</span>';
+
+        tbOri.innerHTML += `
+          <tr>
+            <td class="fw-bold">${o.kode}</td>
+            <td>${o.naran}</td>
+            <td>${o.posizaun}</td>
+            <td>${o.telefone || '-'}</td>
+            <td><code>${o.pin}</code></td>
+            <td>${badge}</td>
+            <td class="text-center">
+              <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleStatusOrientadorAdmin('${o.kode}')" title="Muda Status">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+
+      // 2. Dropdown Orientador iha Form Estudante Foun
+      const oriInternals = dadosAdminGlob.orientadores.filter(o => o.posizaun.toLowerCase().includes('internal'));
+      const oriExternals = dadosAdminGlob.orientadores.filter(o => o.posizaun.toLowerCase().includes('external'));
+
+      const selInt = document.getElementById('estKodeInt');
+      const selExt = document.getElementById('estKodeExt');
+      selInt.innerHTML = '<option value="">-- Hili Internal --</option>';
+      selExt.innerHTML = '<option value="">-- Hili External --</option>';
+
+      oriInternals.forEach(o => {
+        selInt.innerHTML += `<option value="${o.kode}">${o.kode} - ${o.naran}</option>`;
+      });
+      oriExternals.forEach(o => {
+        selExt.innerHTML += `<option value="${o.kode}">${o.kode} - ${o.naran}</option>`;
+      });
+
+      // 3. Filtru Tinan Estudante & Rekap
+      const tinanSet = new Set(dadosAdminGlob.estudantes.map(e => e.tinan));
+      const sortedTinan = Array.from(tinanSet).sort((a, b) => b.localeCompare(a));
+
+      ['adminFilterTinanEst', 'rekapFilterTinan'].forEach(id => {
+        const sel = document.getElementById(id);
+        const cur = sel.value;
+        sel.innerHTML = '<option value="ALL">Tinan Hotu</option>';
+        sortedTinan.forEach(t => {
+          sel.innerHTML += `<option value="${t}">${t}</option>`;
+        });
+        if (sortedTinan.includes(cur)) sel.value = cur;
+      });
+
+      renderTabelaAdminEstudante();
+      renderTabelaRekap();
+    }
+
+    function renderTabelaAdminEstudante() {
+      const tbEst = document.getElementById('tbodyAdminEst');
+      const tinanFilter = document.getElementById('adminFilterTinanEst').value;
+      const searchQ = document.getElementById('adminSearchEst').value.trim().toLowerCase();
+      tbEst.innerHTML = '';
+
+      const oriInternals = dadosAdminGlob.orientadores.filter(o => o.posizaun.toLowerCase().includes('internal'));
+      const oriExternals = dadosAdminGlob.orientadores.filter(o => o.posizaun.toLowerCase().includes('external'));
+
+      const filtradu = dadosAdminGlob.estudantes.filter(e => {
+        const matchTinan = tinanFilter === 'ALL' || e.tinan === tinanFilter;
+        const matchSearch = !searchQ || e.nre.toLowerCase().includes(searchQ) || e.naran.toLowerCase().includes(searchQ);
+        return matchTinan && matchSearch;
+      });
+
+      if (filtradu.length === 0) {
+        tbEst.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">La hetan dadus estudante.</td></tr>';
+        return;
+      }
+
+      filtradu.forEach(e => {
+        const isAtivu = e.status.toLowerCase() === 'ativu';
+        const badgeEst = isAtivu
+          ? '<span class="badge bg-success">Ativu</span>'
+          : '<span class="badge bg-danger">La-Ativu</span>';
+
+        let optsInt = '<option value="">-- Mamuk --</option>';
+        oriInternals.forEach(o => {
+          optsInt += `<option value="${o.kode}" ${o.kode === e.kodeInt ? 'selected' : ''}>${o.kode} - ${o.naran}</option>`;
+        });
+
+        let optsExt = '<option value="">-- Mamuk --</option>';
+        oriExternals.forEach(o => {
+          optsExt += `<option value="${o.kode}" ${o.kode === e.kodeExt ? 'selected' : ''}>${o.kode} - ${o.naran}</option>`;
+        });
+
+        tbEst.innerHTML += `
+          <tr>
+            <td>${e.tinan}</td>
+            <td class="fw-bold">${e.nre}</td>
+            <td>${e.naran}</td>
+            <td>
+              <select id="rowInt_${e.nre}" class="form-select form-select-sm">${optsInt}</select>
+            </td>
+            <td>
+              <select id="rowExt_${e.nre}" class="form-select form-select-sm">${optsExt}</select>
+            </td>
+            <td>${badgeEst}</td>
+            <td class="text-center text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="atualizaOriEstudante('${e.nre}')" title="Rai Alterasaun Orientador">
+                <i class="bi bi-check-lg"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-warning" onclick="toggleStatusEstudanteAdmin('${e.nre}')" title="Muda Status Ativu / La-Ativu">
+                <i class="bi bi-arrow-repeat"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function submeteOrientadorBaru(e) {
+      e.preventDefault();
+      const baru = {
+        kode: document.getElementById('admKode').value,
+        naran: document.getElementById('admNaran').value,
+        posizaun: document.getElementById('admPosizaun').value,
+        sexu: document.getElementById('admSexu').value,
+        pin: document.getElementById('admPin').value,
+        telefone: document.getElementById('admTelefone').value
+      };
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosAdminGlob = res;
+            document.getElementById('formTambahOri').reset();
+            renderAdminKompletu();
+            Toast.fire({ icon: 'success', title: 'Orientador foun aumenta ho susesu!' });
+          } else {
+            Swal.fire('Erru', res.message, 'error');
+          }
+        })
+        .adminTambahOrientador(pinAdminAtivu, baru);
+    }
+
+    function toggleStatusOrientadorAdmin(kode) {
+      Swal.fire({
+        title: 'Muda Status?',
+        text: `Ita hakarak muda status orientador ${kode}?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sin, Muda',
+        cancelButtonText: 'Kansela'
+      }).then(result => {
+        if (!result.isConfirmed) return;
+        showLoading(true);
+        google.script.run
+          .withSuccessHandler(res => {
+            showLoading(false);
+            if (res.status === 'success') {
+              dadosAdminGlob = res;
+              renderAdminKompletu();
+              Toast.fire({ icon: 'info', title: 'Status orientador atualiza ona.' });
+            }
+          })
+          .adminToggleStatusOrientador(pinAdminAtivu, kode);
+      });
+    }
+
+    function submeteEstudanteBaru(e) {
+      e.preventDefault();
+      const est = {
+        nre: document.getElementById('estNre').value,
+        naran: document.getElementById('estNaran').value,
+        sexu: document.getElementById('estSexu').value,
+        tinan: document.getElementById('estTinan').value,
+        telefone: document.getElementById('estTelefone').value,
+        kodeInt: document.getElementById('estKodeInt').value,
+        kodeExt: document.getElementById('estKodeExt').value
+      };
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosAdminGlob = res;
+            document.getElementById('formTambahEst').reset();
+            document.getElementById('estTinan').value = '2026';
+            renderAdminKompletu();
+            Toast.fire({ icon: 'success', title: 'Estudante foun aumenta ho susesu!' });
+          } else {
+            Swal.fire('Erru', res.message, 'error');
+          }
+        })
+        .adminTambahEstudante(pinAdminAtivu, est);
+    }
+
+    function prosesImportMassal() {
+      const raw = document.getElementById('txtBulkEst').value.trim();
+      if (!raw) {
+        Swal.fire('Dadus Mamuk', 'Favor paste dadus husi Excel uluk.', 'warning');
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/);
+      const lista = [];
+
+      lines.forEach((line, idx) => {
+        if (!line.trim()) return;
+        const cols = line.includes('\t') ? line.split('\t') : line.split(';');
+        const nre = String(cols[0] || '').trim();
+        if (idx === 0 && nre.toLowerCase() === 'nre') return; // Salta header se iha
+
+        lista.push({
+          nre: nre,
+          naran: cols[1] || '',
+          sexu: cols[2] || 'Mane',
+          telefone: cols[3] || '',
+          kodeInt: cols[4] || '',
+          kodeExt: cols[5] || '',
+          tinan: cols[6] || '2026'
+        });
+      });
+
+      if (lista.length === 0) {
+        Swal.fire('Formatu Sala', 'La hetan liña dadus ne\'ebé válidu.', 'error');
+        return;
+      }
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosAdminGlob = res;
+            document.getElementById('txtBulkEst').value = '';
+            renderAdminKompletu();
+            Swal.fire('Import Kompletu', res.importInfo, 'success');
+          } else {
+            Swal.fire('Erru', res.message, 'error');
+          }
+        })
+        .adminImportEstudanteMassal(pinAdminAtivu, lista);
+    }
+
+    function atualizaOriEstudante(nre) {
+      const kodeIntBaru = document.getElementById(`rowInt_${nre}`).value;
+      const kodeExtBaru = document.getElementById(`rowExt_${nre}`).value;
+
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res.status === 'success') {
+            dadosAdminGlob = res;
+            renderAdminKompletu();
+            Toast.fire({ icon: 'success', title: `Orientador ba NRE ${nre} atualiza ona!` });
+          }
+        })
+        .adminAtualizaOrientadorEstudante(pinAdminAtivu, nre, kodeIntBaru, kodeExtBaru);
+    }
+
+    function toggleStatusEstudanteAdmin(nre) {
+      Swal.fire({
+        title: 'Muda Status Estudante?',
+        text: `Muda status Ativu / La-Ativu ba NRE ${nre}?`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sin, Muda',
+        cancelButtonText: 'Kansela'
+      }).then(result => {
+        if (!result.isConfirmed) return;
+        showLoading(true);
+        google.script.run
+          .withSuccessHandler(res => {
+            showLoading(false);
+            if (res.status === 'success') {
+              dadosAdminGlob = res;
+              renderAdminKompletu();
+              Toast.fire({ icon: 'info', title: `Status estudante NRE ${nre} atualiza ona.` });
+            }
+          })
+          .adminToggleStatusEstudante(pinAdminAtivu, nre);
+      });
+    }
+
+    // ==========================================
+    // REKAP & EXPORT EXCEL / PDF
+    // ==========================================
+
+    function renderTabelaRekap() {
+      if (!dadosAdminGlob || !dadosAdminGlob.rekap) return;
+      const tinanSel = document.getElementById('rekapFilterTinan').value;
+      const statusSel = document.getElementById('rekapFilterStatus').value;
+      const tbody = document.getElementById('tbodyRekap');
+      tbody.innerHTML = '';
+
+      const filtradu = dadosAdminGlob.rekap.filter(r => {
+        const matchTinan = tinanSel === 'ALL' || r.tinan === tinanSel;
+        const matchStatus = statusSel === 'ALL' || r.statusAvaliasaun.toLowerCase() === statusSel.toLowerCase();
+        return matchTinan && matchStatus;
+      });
+
+      if (filtradu.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="19" class="text-center text-muted py-3">La iha dadus rekap ba filtru ida-ne\'e.</td></tr>';
+        return;
+      }
+
+      filtradu.forEach((r, idx) => {
+        const obsGab = [
+          r.obsExt ? `Ext: ${r.obsExt}` : '',
+          r.obsInt ? `Int: ${r.obsInt}` : ''
+        ].filter(Boolean).join(' | ') || '-';
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="text-center">${r.tinan}</td>
+            <td class="fw-semibold">${r.nre}</td>
+            <td>${r.naran}</td>
+            <td class="text-center">${fmtNota(r.a1)}</td>
+            <td class="text-center">${fmtNota(r.a2)}</td>
+            <td class="text-center">${fmtNota(r.a3)}</td>
+            <td class="text-center">${fmtNota(r.a4)}</td>
+            <td class="text-center">${fmtNota(r.b1)}</td>
+            <td class="text-center">${fmtNota(r.b2)}</td>
+            <td class="text-center">${fmtNota(r.c1)}</td>
+            <td class="text-center">${fmtNota(r.c2)}</td>
+            <td class="text-center">${fmtNota(r.c3)}</td>
+            <td class="text-center">${fmtNota(r.d1)}</td>
+            <td class="text-center">${fmtNota(r.d2)}</td>
+            <td class="text-center">${fmtNota(r.d3)}</td>
+            <td class="text-center fw-bold text-success">${r.mediaFinal}</td>
+            <td class="text-center">${getStatusBadge(r.statusAvaliasaun)}</td>
+            <td>${obsGab}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function exportRekapExcel() {
+      const tinanSel = document.getElementById('rekapFilterTinan').value;
+      const tableHTML = document.getElementById('tableRekapExport').outerHTML;
+      const htmlContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="UTF-8"></head>
+        <body>${tableHTML}</body>
+        </html>
+      `;
+      const blob = new Blob(['\uFEFF' + htmlContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Avaliasaun_ESS_${tinanSel}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function printRekapPDF() {
+      const tinanSel = document.getElementById('rekapFilterTinan').value;
+      document.getElementById('printSubtitle').textContent = `Tinan ESS: ${tinanSel === 'ALL' ? 'Hotu-Hotu' : tinanSel}`;
+      window.print();
+    }
+  </script>
+</body>
+</html>
